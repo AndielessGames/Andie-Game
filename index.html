@@ -194,20 +194,17 @@ addEventListener('keyup',e=>keys[e.key]=0);
 const onCat=e=>{const s=cw(),h=s*(cat.height/cat.width||1),floor=H-56;return Math.abs(e.clientX-px*W)<s/2&&e.clientY>floor-h&&e.clientY<floor};
 function meow(){const first=!ac;audio();squish=.12;if(first)setTimeout(hurt,200);else hurt()}
 c.addEventListener('contextmenu',e=>e.preventDefault());
-c.addEventListener('pointerdown',e=>{const cat_=onCat(e);if(outro>=0){if(e.button===0)again();return}
+c.addEventListener('pointerdown',e=>{const cat_=onCat(e);if(e.pointerType==='touch')drags.set(e.pointerId,{x:e.clientX,moved:false});if(outro>=0){if(e.button===0)again();return}
 if((e.button===2||e.pointerType==='touch')&&cry())return;
 if(e.button===2){if(cat_)meow();return}
 // phones have no right click: press and hold the cat instead
 if(e.pointerType==='touch'&&cat_&&lv<5)press=setTimeout(meow,500);
-const px0=px*W;px=e.clientX/W;tapHold=null;if(e.pointerType==='touch')tapEnemy(e,px0);if(e.button===0){if(armed()){if(heavy<=0)charge=0}else swipe()}});
-addEventListener('pointerup',e=>{if(e.button===0)release()});addEventListener('pointercancel',()=>charge=-1);addEventListener('blur',()=>charge=-1);
+if(e.pointerType!=='touch')px=e.clientX/W;if(e.button===0){if(armed()){if(heavy<=0)charge=0}else swipe()}});
+addEventListener('pointerup',e=>{const d=drags.get(e.pointerId);drags.delete(e.pointerId);if(e.button===0&&!d?.moved)release()});addEventListener('pointercancel',e=>{drags.delete(e.pointerId);charge=-1});addEventListener('blur',()=>charge=-1);
 for(const ev of['pointerup','pointercancel'])c.addEventListener(ev,()=>clearTimeout(press));
-c.addEventListener('pointermove',e=>{if(tapHold!==null){if(Math.abs(e.clientX-tapHold)<30)return;tapHold=null}if(state==='play'&&!paused)px=e.clientX/W});
-// phones: tap an enemy and the cat steps up beside it to strike; a wobbly finger doesn't drag her back onto it
-let tapHold=null;function tapEnemy(e,px0){if(paused)return;const s=cw(),h=s*(cat.height/cat.width||1),floor=H-56,X=e.clientX,Y=e.clientY;let at=null;
-if(fighting()){for(const k of skels)if(!k.dead&&Math.abs(X-k.x)<Math.max(36,s*.5)&&Y>floor-h*1.7&&Y<floor+20&&(at===null||Math.abs(X-k.x)<Math.abs(X-at)))at=k.x}
-else if(armed()&&lv===6&&boss.hp>0&&boss.state==='stuck'&&Math.abs(X-boss.x)<Math.max(50,s*.7))at=boss.x;
-if(at===null)return;const side=fighting()&&px0<at?1:fighting()?-1:1;px=Math.max(s/2,Math.min(W-s/2,at-side*s*.6))/W;tapHold=X}
+// phones: the cat only moves by dragging (as far as the finger moves, from wherever it is), never by jumping to a tap
+const drags=new Map();c.addEventListener('pointermove',e=>{if(state!=='play'||paused)return;if(e.pointerType!=='touch'){px=e.clientX/W;return}
+const d=drags.get(e.pointerId);if(!d)return;if(!d.moved){if(Math.abs(e.clientX-d.x)<10)return;d.moved=true;d.x=e.clientX;charge=-1;clearTimeout(press)}px+=(e.clientX-d.x)/W;d.x=e.clientX});
 // lighting on the cat: [top colour, bottom colour] for dock, sunlit, twilight, trench, abyss
 const LIGHT=[[[255,170,100,.14],[60,40,90,.28]],[[160,245,255,.2],[8,75,125,.42]],[[25,75,125,.34],[3,14,36,.72]],[[14,38,75,.5],[0,3,12,.84]],[[255,165,70,.2],[34,14,4,.66]],[[255,190,80,.16],[30,14,4,.55]],[[210,110,220,.18],[12,0,24,.68]]],lit=new Map();
 function lamp(src){if(outro>=0)return src;let c=lit.get(src===cat?'cat':'body');if(!c){c=document.createElement('canvas');lit.set(src===cat?'cat':'body',c)}
@@ -548,7 +545,7 @@ skelArt(0,arm,step,now);if(k.flash>0){x.fillStyle=`rgba(255,90,70,${k.flash*1.6}
 x.restore()}
 function drawFight(s,h,floor,now){for(const k of skels){if(!k.dead)floorShadow(k.x,floor,s*(k.kind===2?.36:.55));skeleton(k,floor,h,now)}
 if(atk>0&&lv<5){const u=1-atk/.3;x.save();x.translate(px*W+atkDir*s*.45,floor-h*.45);x.scale(atkDir,1);x.strokeStyle=`rgba(255,245,215,${1-u})`;x.lineWidth=4;x.lineCap='round';for(let n=0;n<3;n++){x.beginPath();x.arc(-12+n*11,0,s*.3,-1.1,-1.1+2.2*Math.min(1,u*1.8));x.stroke()}x.restore()}
-if(fighting()&&fightTime<5)text(touch?'Skeletons! Tap one to strike it':'Skeletons! Left click to swipe',H*.22,20)}
+if(fighting()&&fightTime<5)text(touch?'Skeletons! Drag to move, tap to strike':'Skeletons! Left click to swipe',H*.22,20)}
 // swords: grip at 0,0, blade pointing up, about 110 units long
 const SWORD_NAMES=['Cutlass','Golden sword','Katana','Rapier','Crystal blade','Coral sword'];
 function sword(kind,now){const ink='#241a0c',P=(c,f)=>{x.beginPath();f();x.closePath();x.fillStyle=c;x.fill();x.strokeStyle=ink;x.lineWidth=2;x.stroke()};x.save();x.lineCap='round';x.lineJoin='round';
@@ -665,7 +662,7 @@ function drawBoss(s,h,floor,now){if(lv!==6||cut2<diveLen())return;const st=boss.
 if(st==='warn'){const p=.5+.5*Math.sin(now/55);x.fillStyle=`rgba(255,60,40,${.25+p*.35})`;x.beginPath();x.ellipse(bx,floor-4,s*.45,13,0,0,7);x.fill();text('!',floor-h*1.35,40);tentacle([bx+W*.12,-120,bx+W*.1,H*.06,bx-20,-20,bx+Math.sin(now/60)*7,H*.22],52*k+22)}
 if(st==='stuck'){const out=clamp(boss.t/.25),ty=floor-(1-out)*H*.5;tentacle([bx+W*.12,-120,bx+W*.14,H*.45,bx-s*.5,H*.3,bx,ty],60*k+26);if(boss.flash>0)glow(`rgba(255,240,180,${boss.flash*3})`,bx,floor-h*.4,s*.7);else if(!boss.hit)glow('rgba(255,215,90,.35)',bx,floor-h*.3,s*.55)}
 if(boss.hp>0){const w=Math.min(360,W-60),y=108;x.fillStyle='rgba(0,0,0,.65)';x.fillRect(W/2-w/2-3,y-3,w+6,20);box('#c0303c',W/2-w/2,y,w*boss.hp/BOSS_HP,14);text('Kraken',y+36,17);
-if(boss.hp===BOSS_HP)text(touch?'Dodge the tentacle, then tap it while it is stuck!':'Dodge the tentacle, then hit it while it is stuck!',H*.33,Math.min(20,W*.042))}
+if(boss.hp===BOSS_HP)text(touch?'Drag to dodge, then get close and tap!':'Dodge the tentacle, then hit it while it is stuck!',H*.33,Math.min(20,W*.042))}
 else{woundedEye(s,h);const d=boss.dead,z=Math.min(40,W*.085),y=H*.14;if(d>.8&&d<2.2)text('Final blow!',y,z*.9);if(d>2.5&&d<3.7)text('Right in the eye!',y,z*.9);if(d>3.8&&d<5)text('The golden sword breaks!',y,z*.75);if(d>5.3){text('You defeated the kraken!',H*.34,z);if(d>6.4)text('The cat is safe. Well done!',H*.34+44,z*.55)}}}
 // the final blow: the cat leaps and hurls the golden sword into the kraken's eye, where it breaks
 const THROW=1.7,HIT=2.3;let thrown=false,struck=false;
