@@ -205,6 +205,7 @@ if((e.button===2||e.pointerType==='touch')&&cry())return;
 if(e.button===2){if(cat_)meow();return}
 // phones have no right click: press and hold the cat instead
 if(e.pointerType==='touch'&&cat_&&lv<5)press=setTimeout(meow,500);
+if(state!=='play')return; // on the menu a click must not move the cat
 if(e.pointerType!=='touch')px=e.clientX/W;if(e.button===0){if(armed()){if(heavy<=0)charge=0}else swipe()}});
 addEventListener('pointerup',e=>{const d=drags.get(e.pointerId);drags.delete(e.pointerId);if(e.button===0&&!d?.moved)release()});addEventListener('pointercancel',e=>{drags.delete(e.pointerId);charge=-1});addEventListener('blur',()=>charge=-1);
 for(const ev of['pointerup','pointercancel'])c.addEventListener(ev,()=>clearTimeout(press));
