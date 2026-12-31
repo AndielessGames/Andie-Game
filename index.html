@@ -498,7 +498,7 @@ function drawCat(s,h,now){x.save();paintCat(s,h,now);x.restore()}
 const prev=document.getElementById('prev');
 const hearts=document.getElementById('hearts');
 function drawHearts(){const w=hearts.clientWidth,hh=hearts.clientHeight;if(!w||!hh||!window.Path2D)return;const d=devicePixelRatio||1,key=diff+':'+collected+':'+w+':'+d;if(hearts.dataset.key===key)return;hearts.dataset.key=key;hearts.width=w*d;hearts.height=hh*d;hearts.setAttribute('aria-label',D.lives+' lives');
-if(diff==='endless'){hearts.setAttribute('aria-label','0 lives, '+collected+' of '+COLL_MAX+' collected');const main0=x;x=hearts.getContext('2d');x.setTransform(d,0,0,d,0,0);x.font='16px Georgia,serif';x.textAlign='center';x.fillStyle='#f4ead8';x.textAlign='left';const t1='0 lives',t2=collected+'/'+COLL_MAX+' collected',a=x.measureText(t1).width,left=(w-a-x.measureText(t2).width-58)/2;x.fillText(t1,left,20);coin(left+a+32,15,11);x.fillStyle='#ffd23a';x.fillText(t2,left+a+50,20);x=main0;return}const main=x,size=28,label=D.lives+' lives';x=hearts.getContext('2d');x.setTransform(d,0,0,d,0,0);x.font='16px Georgia,serif';const tw=x.measureText(label).width,left=(w-D.lives*size-10-tw)/2;
+if(diff==='endless'){hearts.setAttribute('aria-label','0 lives, '+collected+' of '+COLL_MAX+' collected');const main0=x;x=hearts.getContext('2d');x.setTransform(d,0,0,d,0,0);x.font='16px Georgia,serif';x.textAlign='center';x.fillStyle='#f4ead8';x.textAlign='left';const t1='0 lives',t2=collected+'/'+COLL_MAX+' collected',a=x.measureText(t1).width,left=(w-a-x.measureText(t2).width-24)/2;x.fillText(t1,left,20);x.fillStyle='#ffd23a';x.fillText(t2,left+a+24,20);x=main0;return}const main=x,size=28,label=D.lives+' lives';x=hearts.getContext('2d');x.setTransform(d,0,0,d,0,0);x.font='16px Georgia,serif';const tw=x.measureText(label).width,left=(w-D.lives*size-10-tw)/2;
 for(let i=0;i<D.lives;i++){x.save();x.translate(left+i*size,2);x.scale(size/33,size/33);catFace();x.restore()}x.fillStyle='#f4ead8';x.textAlign='left';x.fillText(label,left+D.lives*size+10,20);x=main}
 function drawPreview(now){const w=prev.clientWidth,hh=prev.clientHeight;if(state!=='start'||!w||!hh)return;const d=devicePixelRatio||1;if(prev.width!==Math.round(w*d)||prev.height!==Math.round(hh*d)){prev.width=Math.round(w*d);prev.height=Math.round(hh*d)}
 const main=x,r=cat.height/cat.width||1,s=Math.min(w*.7,(hh-28)/r);x=prev.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,hh);x.translate(w/2,hh-10);x.scale(1+squish,1-squish);drawCat(s,s*r,now);x=main}
@@ -950,7 +950,7 @@ P('M4 16Q13 2 27 13l11-8q-4 11 0 22l-11-8Q13 30 4 16Z','#ffd04a','#7a4a08',1.8);
 function catFace(){const p=new Path2D('M5 13L6 2l8 6h4l8-6l1 11q3 5 1 9q-4 8-12 8T4 22q-2-4 1-9Z');x.lineJoin='round';x.fillStyle='#fbf1e2';x.fill(p);x.strokeStyle='#6a4a38';x.lineWidth=1.6;x.stroke(p);
 for(const a of[11,21]){dot('#c98a2b',a,17,3);dot('#231510',a,17,1.5)}x.fillStyle='#e88a94';x.fill(new Path2D('M14 22h4l-2 2.5Z'))}
 function drawHud(){if(!window.Path2D)return;x.save();x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=4;
-x.save();x.translate(12,10);goldFish();x.restore();x.font='22px Georgia,serif';x.fillStyle='#f4ead8';x.textAlign='left';const n='× '+score;x.fillText(n,57,34);if(diff==='endless'&&state==='play'){coin(31,62,13);x.fillStyle='#f4ead8';x.fillText(collected+'/'+COLL_MAX,57,70)}
+x.save();x.translate(12,10);goldFish();x.restore();x.font='22px Georgia,serif';x.fillStyle='#f4ead8';x.textAlign='left';const n='× '+score;x.fillText(n,57,34);if(diff==='endless'&&state==='play'){x.fillStyle='#f4ead8';x.fillText(collected+'/'+COLL_MAX,20,70)}
 const max=Math.max(D.lives,lives),size=Math.max(14,Math.min(28,(W-57-x.measureText(n).width-26)/max));
 for(let i=0;state==='play'&&diff!=='endless'&&i<max;i++){x.save();x.translate(W-12-(max-i)*size,26-size/2);x.scale(size/32,size/32);if(i>=lives){x.globalAlpha=.25;x.shadowBlur=0}catFace();x.restore()}x.restore()}
 // pause menu: Esc (or the pause button on touch screens)
@@ -970,7 +970,6 @@ x.fillStyle=`rgba(255,215,130,${a*.25})`;x.beginPath();x.arc(X,Y,r*2.2,0,7);x.fi
 const endlessSpeed=()=>Math.min(2.6,.9+score*.0042);
 // endless collectables: a paw coin now and then, kept on this device (look is a placeholder)
 const COLL_MAX=120;let collected=0;try{collected=Math.min(COLL_MAX,+localStorage.getItem('collected')||0)}catch(e){}
-function coin(cx,cy,r){x.save();x.translate(cx,cy);x.scale(r/20,r/20);x.fillStyle='#2a1206';x.fillRect(-19,-11,38,30);x.fillStyle='#ffd23a';x.fillRect(-16,-8,32,24);x.fillStyle='#e23b3b';x.fillRect(-4,-11,8,27);x.fillRect(-18,-11,36,7);dot('#e23b3b',-7,-15,6);dot('#e23b3b',7,-15,6);x.restore()}
 // drop icons: yarn = clothing, crown = hat, fish treat = toy
 const DROPS=['cloth','hat','toy','collar','pet','sword'],PER=COLL_MAX/DROPS.length;let kinds={cloth:0,hat:0,toy:0,collar:0,pet:0,sword:0};try{Object.assign(kinds,JSON.parse(localStorage.getItem('collKinds'))||{})}catch(e){}
 // 100 different collectables, 20 in each theme, never the same one twice
