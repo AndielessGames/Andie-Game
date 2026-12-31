@@ -941,7 +941,7 @@ return i.y<H+40});
 if(score>=50&&cut<0){cut=0;jumpFrom=px;items=[];spawn=.6}
 if(cut>=CUT&&(cut2<0||cut2>=diveLen())&&Math.min(5,Math.floor(score/50))>lv){lv++;cut2=0;jumpFrom=px;items=[];spawn=.6}
 fight(dt,s);bossUpdate(dt,s);outroStep(dt);
-if(lives<=0){state='over';best=Math.max(best,score);try{localStorage.setItem(bestKey(),best)}catch(e){}}}
+if(lives<=0){state='over';items=[];skels=[];plus=null;charge=-1;heavy=0;atk=0;squish=0;keys={};clearTimeout(press);best=Math.max(best,score);try{localStorage.setItem(bestKey(),best)}catch(e){}}}
 squish*=Math.pow(.002,dt);
 x.clearRect(0,0,W,H);const qk=quake();x.save();if(qk){const z=1+qk/150;x.translate(W/2+(Math.random()-.5)*qk,H/2+(Math.random()-.5)*qk);x.rotate(lv===5?Math.sin(now/420)*qk*.004:0);x.scale(z+(lv===5?.05:0),z+(lv===5?.05:0));x.translate(-W/2,-H/2)}
 scene(now,floor,dt);
