@@ -360,11 +360,60 @@ barrel(96,340,.8);barrel(700,350,1.1);x.restore();
 x.save();x.scale(W/800,H/600);box('#160c07',0,0,800,44);for(const a of[40,740])box('#160c07',a,0,28,470);line('#160c07',18,68,130,170,30);line('#160c07',18,740,130,640,30);x.restore();
 x.save();x.translate(W*.7,0);x.scale(k,k);x.translate(0,40*H/600/k-40);lantern(0,90,now);x.restore()};
 // 300: the kraken's lair behind the ship
-const lair=now=>{const P=(c,f)=>{x.fillStyle=c;x.beginPath();f();x.fill()};sea('#1c0626','#0c0314','#010004');glow('rgba(255,120,20,.25)',W*.5,H*.3,W*.55);x.save();if(boss.hp<=0){x.translate(boss.dead>HIT&&boss.dead<3.3?Math.sin(boss.dead*45)*7:0,sinkY())}
-P('#14041c',()=>{x.ellipse(W*.5,H*.2,W*.3,H*.34,0,0,7)});
-x.lineCap='round';for(let n=0;n<8;n++){const s=n<4?-1:1,k=n%4;x.strokeStyle='#2a0a38';x.lineWidth=34-k*4;const a=W*.5+s*(30+k*35),ex=W*.5+s*W*(.56-k*.07),ey=H*(.3+k*.23);x.beginPath();x.moveTo(a,H*.4);x.bezierCurveTo(a+s*W*.05,H*(.75+k*.04),ex-s*W*.12,ey+H*.2,ex,ey);x.stroke();
-for(let q=1;q<6;q++){const u=q/6,v=1-u,px=v*v*v*a+3*v*v*u*(a+s*W*.05)+3*v*u*u*(ex-s*W*.12)+u*u*u*ex,py=v*v*v*H*.4+3*v*v*u*H*(.75+k*.04)+3*v*u*u*(ey+H*.2)+u*u*u*ey;dot('rgba(190,110,170,.35)',px,py,6-k)}}
-glow('rgba(255,170,30,.6)',W*.5,H*.28,90);P('#ffb01f',()=>x.ellipse(W*.5,H*.28,48,30,0,0,7));P('#120300',()=>x.ellipse(W*.5,H*.28,30,7,0,0,7));dot('#fff3c4',W*.5-18,H*.28-12,5);x.restore()};
+// the kraken: a green one-eyed giant. Body and tentacles are drawn once per screen size, the eye live
+const eyeY=()=>H*.36,eyeK=()=>Math.max(.55,Math.min(W/800,H/600))*.85;
+let squidArt=null,look=[0,0];
+function buildSquid(){const key=c.width+'x'+c.height;if(squidArt&&squidArt.key===key)return squidArt;
+ const res=Math.min(devicePixelRatio||1,1.5),cx=W/2,K=eyeK(),R=i=>{const v=Math.sin(i*91.7)*43758.5;return v-Math.floor(v)};
+ const layer=(draw,bx=0,by=0,bw=W,bh=H)=>{const cv=document.createElement('canvas');cv.width=Math.ceil(bw*res);cv.height=Math.ceil(bh*res);const x=cv.getContext('2d');x.scale(res,res);x.translate(-bx,-by);
+  const E=(a,b,rx,ry,f,rot=0)=>{x.fillStyle=f;x.beginPath();x.ellipse(a,b,rx,ry,rot,0,7);x.fill()};
+  const rad=(a,b,r0,r1,stops)=>{const g=x.createRadialGradient(a,b,r0,a,b,r1);stops.forEach(([o,c])=>g.addColorStop(o,c));return g};
+ const bez=(s,n)=>{const out=[];for(let i=0;i<=n;i++){const u=i/n,v=1-u,f=j=>v*v*v*s[j]+3*v*v*u*s[j+2]+3*v*u*u*s[j+4]+u*u*u*s[j+6];out.push([f(0),f(1)])}return out};
+ function tentacle(segs,w,dim,suck){let pts=[];segs.forEach((s,i)=>pts.push(...bez(s,40).slice(i?1:0)));const N=pts.length-1,wd=i=>w*(1-i/N*.9);
+  const raw=i=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(N,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1;return[-dy/L,dx/L]};
+  let sum=0;for(let i=0;i<=N;i++){const[a,b]=raw(i);sum+=Math.sign((cx-pts[i][0])*a+(H*.72-pts[i][1])*b)}const nrm=i=>{const[a,b]=raw(i);return sum<0?[-a,-b]:[a,b]};
+  const layer=(col,k,off,glow)=>{x.strokeStyle=col;x.lineCap='round';x.shadowColor=glow||'transparent';x.shadowBlur=glow?10:0;for(let i=1;i<=N;i++){const[n0,n1]=nrm(i),[m0,m1]=nrm(i-1);x.lineWidth=Math.max(.6,wd(i)*k);x.beginPath();x.moveTo(pts[i-1][0]+m0*wd(i-1)*off,pts[i-1][1]+m1*wd(i-1)*off);x.lineTo(pts[i][0]+n0*wd(i)*off,pts[i][1]+n1*wd(i)*off);x.stroke()}x.shadowBlur=0};
+  layer('#030b05',1.08,0);layer(dim?'#0a2410':'#0e3314',.8,.06);layer(dim?'#133d17':'#1f5a1e',.46,.16);layer(dim?'#24551c':'#4f8f2a',.18,.27);layer(dim?'#54802c':'#d6ee6a',.05,.42,'#b8ff5a');
+  if(suck)for(let i=8;i<N-4;i+=5){const[n0,n1]=nrm(i),px=pts[i][0]+n0*wd(i)*.17,py=pts[i][1]+n1*wd(i)*.17,r=wd(i)*.17;E(px,py,r,r*.85,'#7da83c');E(px,py,r*.55,r*.45,'#081a0a')}}
+  draw(x,E,rad,tentacle);x.globalCompositeOperation='source-atop';x.fillStyle='rgba(0,7,4,.52)';x.fillRect(bx,by,bw,bh);return{cv,x:bx,y:by,w:bw,h:bh}};
+ const M=(s,m,up=0)=>s.map((v,i)=>i%2?v*H/600-up:cx+m*v*W/800),wk=Math.max(.55,Math.min(1,W/800,H/600)),parts=[];
+ const specs=[[[70,190,200,60,330,-90,420,40],[420,40,485,140,370,230,300,150],62,true,false],
+  [[90,250,230,190,330,110,440,210],[440,210,500,300,390,370,300,300],70,true,true],
+  [[85,300,190,330,240,520,370,500],[370,500,470,480,440,350,350,400],78,false,true],
+  [[30,320,70,420,20,520,130,575],[130,575,230,625,270,540,195,515],66,false,true]];
+ for(const m of[-1,1])specs.forEach(([a,b,w,dim,suck],i)=>{const A=M(a,m),B=M(b,m),xs=[...A,...B].filter((v,j)=>!(j%2)),ys=[...A,...B].filter((v,j)=>j%2),pad=w*wk,x0=Math.max(-20,Math.min(...xs)-pad),x1=Math.min(W+20,Math.max(...xs)+pad),y0=Math.max(-20,Math.min(...ys)-pad),y1=Math.min(H+20,Math.max(...ys)+pad);parts.push({px:A[0],py:A[1],ph:i*1.7+(m>0?2.3:0),art:layer((x,E,rad,tentacle)=>tentacle([A,B],w*wk,dim,suck),x0,y0,x1-x0,y1-y0)})});
+ const head=layer((x,E,rad,tentacle)=>{const k=K/.85,hy=eyeY()-22*k;x.save();x.translate(cx,hy);x.scale(k,k);
+ const head=new Path2D('M0 -205 C105 -205 165 -120 160 -20 C158 60 120 100 92 135 Q50 175 0 180 Q-50 175 -92 135 C-120 100 -158 60 -160 -20 C-165 -120 -105 -205 0 -205Z');
+ x.fillStyle=rad(0,110,10,330,[[0,'#3f7a24'],[.35,'#163f17'],[.7,'#071a0a'],[1,'#020503']]);x.fill(head);x.save();x.clip(head);
+ x.lineCap='round';for(const m of[-1,1])for(let i=0;i<5;i++){const a=m*(24+i*29);x.strokeStyle=`rgba(150,210,70,${.3-i*.045})`;x.lineWidth=9-i;x.shadowColor='#9be04a';x.shadowBlur=12;x.beginPath();x.moveTo(a*.45,-190+i*14);x.bezierCurveTo(a*1.15,-120,a*1.05,-60,a*.75,-12);x.stroke();
+  x.beginPath();x.moveTo(a*.7,62+i*6);x.quadraticCurveTo(a*.95,100,a*.5,150+i*5);x.stroke()}
+ x.shadowBlur=0;for(let i=0;i<150;i++){E((R(i)-.5)*300,-200+R(i+50)*370,1+R(i+9)*3.5,1+R(i+9)*3,`rgba(170,230,90,${.05+R(i+3)*.14})`)}x.restore();
+ x.restore();
+  {const ey=eyeY(),r=58*K;x.save();x.translate(cx,ey);x.scale(1,.94);E(0,0,r*2.05,r*2.05,rad(0,0,r*.9,r*2.05,[[0,'rgba(0,4,1,.95)'],[.45,'rgba(0,6,2,.7)'],[1,'rgba(0,6,2,0)']]));x.restore()}
+  const up=H*.06+(H*.34-hy);for(let i=-2;i<=2;i++){const a=i*34;tentacle([M([a,438-Math.abs(i)*6,a*1.1,465,a*1.5,480,a*1.35,515-Math.abs(i)*14],1,up)],(26-Math.abs(i)*3)*wk,false,false)}});
+ let flat=null;if(matchMedia('(pointer:coarse)').matches){flat=document.createElement('canvas');flat.width=c.width;flat.height=c.height;const f=flat.getContext('2d');f.scale(c.width/W,c.height/H);
+  const bg=f.createRadialGradient(W/2,H*.4,20,W/2,H*.4,Math.max(W,H)*.55);bg.addColorStop(0,'#0c2410');bg.addColorStop(.5,'#041007');bg.addColorStop(1,'#010302');f.fillStyle=bg;f.fillRect(0,0,W,H);
+  for(const a of[...parts.map(p=>p.art),head])f.drawImage(a.cv,a.x,a.y,a.w,a.h)}
+ return squidArt={key,parts,head,flat}}
+// the pupil turns toward wherever the cat is
+function watch(tx,ty){const K=eyeK(),cl=v=>Math.max(-1,Math.min(1,v));look[0]+=(cl((tx-W/2)/(W*.4))*30*K-look[0])*.14;look[1]+=(cl((ty-eyeY())/(H*.45))*24*K-look[1])*.14;return look}
+function voidEye(ex,ey,r,lx,ly,blink){const el=(rx,ry)=>{x.beginPath();x.ellipse(ex,ey,rx,ry,0,0,7)};
+ const open=r*.8*blink,hole=()=>{x.moveTo(ex-r,ey);x.bezierCurveTo(ex-r*.6,ey-open*1.32,ex+r*.6,ey-open*1.32,ex+r,ey);x.bezierCurveTo(ex+r*.6,ey+open*1.22,ex-r*.6,ey+open*1.22,ex-r,ey);x.closePath()};
+ x.fillStyle='#000';el(r*1.05,r);x.fill();
+ x.save();x.beginPath();hole();x.clip();glow('rgba(120,135,145,.42)',ex+lx,ey+ly,r*.62);x.shadowColor='#fff';x.shadowBlur=18;dot('#fff',ex+lx,ey+ly,r*.13);x.shadowBlur=0;x.fillStyle='rgba(255,251,224,.85)';x.beginPath();x.ellipse(ex-r*.34,ey-r*.28,r*.13,r*.1,-.5,0,7);x.fill();
+ const sh=x.createLinearGradient(0,ey-r*.8,0,ey+r*.1);sh.addColorStop(0,'rgba(0,0,0,.92)');sh.addColorStop(1,'rgba(0,0,0,0)');box(sh,ex-r,ey-r,r*2,r*1.1);x.restore();
+ const skin=x.createRadialGradient(ex,ey,r*.7,ex,ey,r*1.55);skin.addColorStop(0,'#010502');skin.addColorStop(.28,'#06140a');skin.addColorStop(.55,'#11301a');skin.addColorStop(.8,'rgba(12,34,18,.85)');skin.addColorStop(1,'rgba(10,28,14,0)');
+ x.fillStyle=skin;x.beginPath();x.ellipse(ex,ey,r*1.55,r*1.45,0,0,7);hole();x.fill('evenodd');
+ const arc=(col,w,rx,ry,a,b)=>{x.strokeStyle=col;x.lineWidth=w;x.lineCap='round';x.beginPath();x.ellipse(ex,ey,rx,ry,0,a,b);x.stroke()};
+ x.strokeStyle='rgba(120,170,70,.55)';x.lineWidth=Math.max(1.5,r*.035);x.beginPath();x.moveTo(ex-r,ey);x.bezierCurveTo(ex-r*.6,ey+open*1.22,ex+r*.6,ey+open*1.22,ex+r,ey);x.stroke();
+ arc('rgba(0,3,1,.8)',r*.09,r*1.2,r*1.06,3.45,5.97);arc('rgba(110,160,66,.3)',r*.05,r*1.29,r*1.16,3.55,5.87);
+ arc('rgba(0,3,1,.65)',r*.07,r*1.18,r*1.03,.45,2.69);arc('rgba(150,200,85,.34)',r*.05,r*1.27,r*1.13,.55,2.59)}
+function drawSquid(now){const a=buildSquid(),T=now/1000;
+ if(a.flat)x.drawImage(a.flat,0,0,W,H);else{for(const p of a.parts){x.save();x.translate(p.px,p.py);x.rotate(Math.sin(T*1.1+p.ph)*.028);x.drawImage(p.art.cv,p.art.x-p.px,p.art.y-p.py,p.art.w,p.art.h);x.restore()}
+ x.drawImage(a.head.cv,a.head.x,a.head.y+Math.sin(T*.8)*3,a.head.w,a.head.h)}
+ if(boss.hp>0||boss.dead<HIT){const s=cw(),h=s*(cat.height/cat.width||1),l=watch(px*W+lunge()*Math.min(170,W*.24),H-56-h*.5-hop(h));voidEye(W/2,eyeY()+(a.flat?0:Math.sin(T*.8)*3),58*eyeK(),l[0],l[1],(T%5)>4.85?.12:1)}}
+const lair=now=>{const bg=x.createRadialGradient(W/2,H*.4,20,W/2,H*.4,Math.max(W,H)*.55);bg.addColorStop(0,'#0c2410');bg.addColorStop(.5,'#041007');bg.addColorStop(1,'#010302');box(bg,0,0,W,H);
+x.save();if(boss.hp<=0){x.translate(boss.dead>HIT&&boss.dead<3.3?Math.sin(boss.dead*45)*7:0,sinkY())}drawSquid(now);x.restore()};
 depths[6]=now=>{lair(now);for(const side of[1,-1]){x.save();x.translate(side>0?W*.12:W*.88,H-30);x.scale(side,1);x.rotate(-.12);x.scale(Math.min(1,W/700),Math.min(1,W/700));
 x.fillStyle='#3a2112';x.beginPath();x.moveTo(-160,-70);x.lineTo(150,-55);x.lineTo(120,-18);x.lineTo(150,10);x.lineTo(95,45);x.lineTo(-110,45);x.quadraticCurveTo(-170,10,-160,-70);x.fill();for(let y=-45;y<40;y+=18)line('rgba(0,0,0,.45)',3,-155,y,125,y);dot('#0a0405',95,-6,26);line('#2a1a10',10,-60,-65,-85,-170);line('#8a5a28',6,-160,-70,150,-55);x.restore()}};
 function underwater(now){if(deep<1&&lv>1)depths[lv-1](now);x.save();if(lv>1)x.globalAlpha=deep;depths[lv](now);x.restore();
@@ -631,16 +680,18 @@ function cry(){if(!calling())return false;heard=true;audio();squish=.25;hurt();s
 function quake(){if(state!=='play')return 0;if(lv===5&&cut2<GRAB){const t=cut2;return t<3.4?0:t<5?(t-3.4)/1.6*6:t<MEOW_AT?11:heard?11*clamp((GRAB-t)/.8):4}
 if(lv===6&&cut2<1.6)return cut2<.35?0:14*(1.6-cut2)/1.25
 return lv===6&&boss.shake>0?boss.shake*22:0}
-function tentacle(pts,w){x.lineCap='round';const[a,b,c,d,e,f,g,k]=pts,at=(u,p,q,r,z)=>{const v=1-u;return v*v*v*p+3*v*v*u*q+3*v*u*u*r+u*u*u*z};let px0=a,py0=b;
-for(let n=1;n<=22;n++){const u=n/22,qx=at(u,a,c,e,g),qy=at(u,b,d,f,k);line('#3b1050',w*(1-u*.8),px0,py0,qx,qy);if(n%2)dot('#b9709f',qx,qy+w*(1-u*.8)*.22,w*(1-u*.8)*.14);px0=qx;py0=qy}}
+function tentacle(pts,w){x.lineCap='round';const[a,b,c,d,e,f,g,k]=pts,at=(u,p,q,r,z)=>{const v=1-u;return v*v*v*p+3*v*v*u*q+3*v*u*u*r+u*u*u*z},P=[];
+for(let n=0;n<=22;n++)P.push([at(n/22,a,c,e,g),at(n/22,b,d,f,k),w*(1-n/22*.8)]);
+for(const[col,wd,off]of[['#030b05',1.1,0],['#0d2c12',.84,0],['#1c4418',.44,-.1],['#7aa03e',.05,-.33]])for(let n=1;n<=22;n++){const[px,py,pw]=P[n-1],[qx,qy,t]=P[n];line(col,Math.max(1,t*wd),px+pw*off,py,qx+t*off,qy)}
+for(let n=1;n<22;n+=2){const[qx,qy,t]=P[n];dot('#56782c',qx+t*.12,qy+t*.2,t*.14);dot('#06130a',qx+t*.12,qy+t*.2,t*.07)}}
 function goldSword(floor,h){const k=Math.min(W/800,H/600),sx=W/2+225*k;x.save();x.translate(sx,floor-h*.72);x.rotate(Math.PI+.12);x.scale(h/170,h/170);sword(swordKind,performance.now());x.restore();for(let n=0;n<9;n++)dot(n%2?'#d9a62e':'#f4ce58',sx-32+n*8,floor-h*.1-(n%3)*5,8)}
 function grabScene(s,h,floor,now){const t=cut2,k=Math.min(W/800,H/600),ease=v=>v*v*(3-2*v),home=jumpFrom*W,wx=W/2,wy=H*470/600-320*k;
 if(t<.9){const R=Math.hypot(W,H)*(1-ease(t/.9));x.save();x.translate(home,floor);drawCat(s,h,now);x.restore();x.fillStyle='#000';x.beginPath();x.rect(0,0,W,H);x.arc(home,floor-h/2,R,0,Math.PI*2,true);x.fill();return}
 goldSword(floor,h);
 // the eye rises into the round window
-const up=ease(clamp((t-2)/1.1));if(up>0){x.save();x.beginPath();x.arc(wx,wy,42*k,0,7);x.clip();const ey=wy+(1-up)*100*k,blink=(t>3.3&&t<3.45)?0.1:1,lk=clamp((t-3.5)/.4)*9*k;
-dot('#23082e',wx,ey,60*k);glow('rgba(255,170,30,.8)',wx,ey,55*k);x.fillStyle='#ffb01f';x.beginPath();x.ellipse(wx,ey,33*k,24*k*blink,0,0,7);x.fill();x.fillStyle='#120300';x.beginPath();x.ellipse(wx,ey+lk,7*k,19*k*blink,0,0,7);x.fill();x.restore();
-line('#6b4a22',5*k,wx-42*k,wy,wx-33*k,wy);line('#6b4a22',5*k,wx+33*k,wy,wx+42*k,wy)}
+const up=ease(clamp((t-2)/1.1));if(up>0){buildSquid();x.save();x.beginPath();x.arc(wx,wy,42*k,0,7);x.clip();const ey=wy+(1-up)*100*k,blink=(t>3.3&&t<3.45)?0.1:1;
+ dot('#0c2610',wx,ey,60*k);voidEye(wx,ey,29*k,Math.max(-1,Math.min(1,(home-wx)/(W*.4)))*13*k,9*k,blink);x.restore();
+ line('#6b4a22',5*k,wx-42*k,wy,wx-33*k,wy);line('#6b4a22',5*k,wx+33*k,wy,wx+42*k,wy)}
 // tentacles wrap around the room
 const g=ease(clamp((t-3.6)/1.4));if(g>0){const sw=Math.sin(now/300)*14,L=-60+g*W*.34,R=W+60-g*W*.34;
 tentacle([-80,H*.1,L*.3,-40,L*1.3,H*.18+sw,L*.8,H*.42],90*k+20);tentacle([W+80,H*.2,R+W*.2,H*.02,R-W*.1,H*.3-sw,R+W*.05,H*.55],90*k+20);
@@ -673,14 +724,14 @@ function drawBoss(s,h,floor,now){if(lv!==6||cut2<diveLen())return;const st=boss.
 if(st==='warn'){const p=.5+.5*Math.sin(now/55);x.fillStyle=`rgba(255,60,40,${.25+p*.35})`;x.beginPath();x.ellipse(bx,floor-4,s*.45,13,0,0,7);x.fill();text('!',floor-h*1.35,40);tentacle([bx+W*.12,-120,bx+W*.1,H*.06,bx-20,-20,bx+Math.sin(now/60)*7,H*.22],52*k+22)}
 if(st==='stuck'){const out=clamp(boss.t/.25),ty=floor-(1-out)*H*.5;tentacle([bx+W*.12,-120,bx+W*.14,H*.45,bx-s*.5,H*.3,bx,ty],60*k+26);if(boss.flash>0)glow(`rgba(255,240,180,${boss.flash*3})`,bx,floor-h*.4,s*.7);else if(!boss.hit)glow('rgba(255,215,90,.35)',bx,floor-h*.3,s*.55)}
 if(boss.hp>0){const w=Math.min(360,W-60),y=108;x.fillStyle='rgba(0,0,0,.65)';x.fillRect(W/2-w/2-3,y-3,w+6,20);box('#c0303c',W/2-w/2,y,w*boss.hp/BOSS_HP,14);text('Kraken',y+36,17);
-if(boss.hp===BOSS_HP)text(touch?'Drag to dodge, then get close and tap!':'Dodge the tentacle, then hit it while it is stuck!',H*.33,Math.min(20,W*.042))}
+if(boss.hp===BOSS_HP)text(touch?'Drag to dodge, then get close and tap!':'Dodge the tentacle, then hit it while it is stuck!',H*.54,Math.min(20,W*.042))}
 else{woundedEye(s,h);const d=boss.dead,z=Math.min(40,W*.085),y=H*.14;if(d>.8&&d<2.2)text('Final blow!',y,z*.9);if(d>2.5&&d<3.7)text('Right in the eye!',y,z*.9);if(d>3.8&&d<5)text('The golden sword breaks!',y,z*.75);if(d>5.3){text('You defeated the kraken!',H*.34,z);if(d>6.4)text('The cat is safe. Well done!',H*.34+44,z*.55)}}}
 // the final blow: the cat leaps and hurls the golden sword into the kraken's eye, where it breaks
 const THROW=1.7,HIT=2.3;let thrown=false,struck=false;
 const sinkY=()=>{if(lv!==6||boss.hp>0)return 0;const v=clamp((boss.dead-3.3)/2);return v*v*H*1.25};
 const hop=h=>lv===6&&boss.hp<=0?Math.sin(clamp((boss.dead-.7)/1.7)*Math.PI)*h*.55:0;
 function swordPiece(top){x.beginPath();x.moveTo(-60,top?-140:40);x.lineTo(60,top?-140:40);for(const[u,v]of[[60,-48],[10,-40],[3,-52],[-4,-39],[-60,-46]])x.lineTo(u,v);x.closePath();x.clip();sword(swordKind,performance.now())}
-function thrownSword(s,h,a,floor,now){const t=boss.dead,q=h/170,ease=v=>v*v*(3-2*v),gx=a+s*.27,gy=floor-h*.36,ex=W*.5,ey=H*.28;
+function thrownSword(s,h,a,floor,now){const t=boss.dead,q=h/170,ease=v=>v*v*(3-2*v),gx=a+s*.27,gy=floor-h*.36,ex=W*.5,ey=eyeY();
 if(t<1){thrown=struck=false}
 if(t<THROW){const wind=ease(clamp((t-.7)/.6)),aim=Math.atan2(ex-gx,gy-ey),back=clamp((t-1.45)/.25);
 if(wind>.3){x.save();x.translate(gx,gy-50*q);x.rotate(now/500);x.fillStyle=`rgba(255,225,130,${.26*wind})`;for(let n=0;n<10;n++){x.rotate(Math.PI/5);x.beginPath();x.moveTo(0,0);x.lineTo(h*.9,-h*.08);x.lineTo(h*.9,h*.08);x.fill()}x.restore()}
@@ -691,8 +742,8 @@ if(!struck){struck=true;boss.shake=.7;tone('square',2600,300,.3,.25);tone('sawto
 // the hilt drops back to the deck
 const u=t-HIT,fx=ex+(gx-ex)*Math.min(1,u/1.3),fy=Math.min(floor-10,ey+u*u*(floor-ey)/1.7);x.save();x.translate(fx,fy);x.rotate(fy>=floor-10?1.55:u*9);x.scale(q,q);x.translate(0,15);swordPiece(false);x.restore()}
 // the wounded eye, with the blade still in it
-function woundedEye(s,h){const t=boss.dead;if(t<HIT)return;const u=t-HIT,ex=W*.5+(t<3.3?Math.sin(t*45)*7:0),ey=H*.28+sinkY(),q=h/170;
-x.fillStyle='#14041c';x.beginPath();x.ellipse(ex,ey,54,35,0,0,7);x.fill();line('#ff4a2a',7,ex-42,ey+6,ex-12,ey-4,ex+10,ey+6,ex+42,ey-6);
+function woundedEye(s,h){const t=boss.dead;if(t<HIT)return;const u=t-HIT,ex=W*.5+(t<3.3?Math.sin(t*45)*7:0),ey=eyeY()+sinkY(),q=h/170;
+const R=58*eyeK();x.fillStyle='#030b05';x.beginPath();x.ellipse(ex,ey,R*1.17,R*1.14,0,0,7);x.fill();x.fillStyle='#0a1a0c';x.beginPath();x.ellipse(ex,ey,R,R*.8,0,0,7);x.fill();line('#ff4a2a',7,ex-42,ey+6,ex-12,ey-4,ex+10,ey+6,ex+42,ey-6);
 x.save();x.translate(ex+14,ey+4);x.rotate(-2.5);x.translate(0,62*q);x.scale(q*1.15,q*1.15);swordPiece(true);x.restore();
 if(u<.7){glow(`rgba(255,240,180,${1-u/.7})`,ex,ey,60+u*260);for(let n=0;n<18;n++){const b=n*.349,d=20+u*(190+n*29%140);dot(n%3?'#ffe9a0':'#ff6a8a',ex+Math.cos(b)*d,ey+Math.sin(b)*d+u*u*110,7-u*8+1)}
 x.fillStyle=`rgba(255,250,220,${Math.max(0,.75-u*3)})`;x.fillRect(-20,-20,W+40,H+40)}}
@@ -833,7 +884,7 @@ document.getElementById('resume').onclick=()=>setPause(false);pbtn.onclick=()=>{
 document.getElementById('exit').onclick=e=>{e.target.blur?.();best=Math.max(best,score);try{localStorage.setItem(bestKey(),best)}catch(err){}setPause(false);start();state='start'};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&state==='play'){e.preventDefault?.();e.stopPropagation?.();setPause(!paused)}},true);
 // golden sunshine over the scenery only, drawn before the cat and the falling things so they stay crisp
-function goldenLight(now){const k=score>=50&&lv>1?.55:1,T=now/1000,R=(i,n)=>{const v=Math.sin(i*n)*43758.5;return v-Math.floor(v)};x.save();
+function goldenLight(now){const k=lv===6?.12:score>=50&&lv>1?.55:1,T=now/1000,R=(i,n)=>{const v=Math.sin(i*n)*43758.5;return v-Math.floor(v)};x.save();
 x.globalCompositeOperation='soft-light';x.globalAlpha=.55*k;x.fillStyle='#ffb04a';x.fillRect(0,0,W,H);
 x.globalCompositeOperation='screen';x.globalAlpha=k;const g=x.createRadialGradient(W*.12,0,0,W*.12,0,Math.max(W,H)*.7);g.addColorStop(0,'rgba(255,200,110,.55)');g.addColorStop(1,'rgba(255,200,110,0)');x.fillStyle=g;x.fillRect(0,0,W,H);
 for(let i=1;i<34;i++){const X=R(i,12.9)*W+Math.sin(T*.5+i)*9,Y=((R(i,78.2)*H-T*(5+R(i,4.7)*9))%H+H)%H,r=1.2+R(i,3.1)*2,a=.45+.55*Math.sin(T*1.8+i*2.1)**2;
