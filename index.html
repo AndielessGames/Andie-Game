@@ -20,7 +20,8 @@ body:not(.menu) #bar{display:none}
 #pick .sw{width:34px;height:34px;padding:0;border:2px solid #f4ead8;border-radius:50%}
 #pick #furs{gap:4px;justify-content:space-between}#pick #furs .sw{width:29px;height:29px}#ownfur{width:29px;height:29px;padding:0;border:2px solid #f4ead8;border-radius:50%;overflow:hidden;cursor:pointer;background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)}#ownfur::-webkit-color-swatch-wrapper{padding:0}#ownfur::-webkit-color-swatch{opacity:0}#ownfur::-moz-color-swatch{opacity:0}#ownfur[aria-pressed=true]{outline:3px solid #f2a65a;outline-offset:2px}
 #pick button{font:17px Georgia,serif;color:#141a2a;background:#f4ead8;border:0;border-radius:24px;padding:10px 18px}
-#prev{display:none;width:100%;height:220px;flex:none;box-sizing:border-box;border:2px solid #f0c24f;border-radius:16px;background:radial-gradient(circle at 50% 45%,#8a7a62,#1b2238 75%)}
+#hearts{width:100%;height:30px;flex:none}
+#prev{display:none;width:100%;height:190px;flex:none;box-sizing:border-box;border:2px solid #f0c24f;border-radius:16px;background:radial-gradient(circle at 50% 45%,#8a7a62,#1b2238 75%)}
 @media(max-width:679px){body.start #prev{display:block}body.start #title{display:none}}
 #pick #play{margin-top:6px;flex:none;background:#f2a65a;font-weight:bold;font-size:22px;padding:13px}
 #snd{display:none;position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:44px;height:44px;border-radius:50%;border:0;background:#f4ead8;color:#141a2a;font-size:22px}
@@ -46,6 +47,7 @@ body.menu #bar input{width:100%;margin:0}}
 <canvas id="prev" aria-label="Your cat"></canvas><h2>Your cat</h2><div><button data-who="female">Female</button><button data-who="male">Male</button><button id="hat">Accessories</button></div>
 <h2>Fur colour</h2><div id="furs"><input type="color" id="ownfur" title="any colour" aria-label="pick any fur colour"></div><h2>Accessory colour</h2><div id="colors"></div>
 <h2>Difficulty</h2><div><button data-diff="easy">Easy</button><button data-diff="normal">Normal</button><button data-diff="hard">Hard</button></div>
+<canvas id="hearts" role="img"></canvas>
 <div id="rule"><div class="eat"><svg width="46" height="30" viewBox="0 0 46 30" aria-hidden="true"><path d="M31 15 44 4V26Z" fill="#e8892f" stroke="#2a1206" stroke-width="2" stroke-linejoin="round"/><ellipse cx="19" cy="15" rx="17" ry="11" fill="#f6a945" stroke="#2a1206" stroke-width="2"/><path d="M20 6q7 9 0 18" fill="none" stroke="#c96f1c" stroke-width="2"/><circle cx="10" cy="12" r="3.6" fill="#fff"/><circle cx="9.5" cy="12" r="2" fill="#141a2a"/></svg><span><b>✓ EAT</b>the fish</span></div><div class="no"><svg width="46" height="30" viewBox="0 0 46 30" aria-hidden="true"><g transform="rotate(-18 23 15)"><rect x="2" y="7" width="42" height="16" rx="8" fill="#4f9a3a" stroke="#14300c" stroke-width="2"/><path d="M9 12h26" stroke="#a7d97c" stroke-width="3" stroke-linecap="round"/><g fill="#d9f2b0"><circle cx="12" cy="19" r="1.4"/><circle cx="21" cy="18" r="1.4"/><circle cx="30" cy="19" r="1.4"/><circle cx="38" cy="14" r="1.4"/></g></g></svg><span><b>✕ DODGE</b>cucumbers</span></div></div><button id="play">Play</button></div><button id="snd" aria-label="Sound settings" aria-expanded="false">♪</button><div id="pause" hidden role="dialog" aria-label="Paused"><div class="box"><h1>Paused</h1><button id="resume">Resume</button><h2>Sound options</h2><div id="slot"></div><button id="exit">Exit game</button></div></div><button id="pbtn" hidden aria-label="Pause">❚❚</button><div id="bar"><button id="m">Sound on</button><label>Music<input type="range" name="music" min="0" max="100"></label><label>Game sounds<input type="range" name="sfx" min="0" max="100"></label><label>Ambience<input type="range" name="amb" min="0" max="100"></label></div><script>
 const c=document.getElementById('c'),cat=new Image();let x=c.getContext('2d');
 let W,H,px=.5,items=[],score=0,lives=3,best=0,state='start',t=0,spawn=0,last=0,squish=0,keys={};
@@ -454,6 +456,10 @@ if(dive<1){x.save();x.translate(0,-e*(H+40));dock(now,floor);
 if(dive>0){x.fillStyle='rgba(205,235,255,.55)';for(let a=0;a<W+20;a+=26){x.beginPath();x.arc(a,H+Math.sin(now/200+a)*4,17,0,7);x.fill()}}x.restore()}}
 function drawCat(s,h,now){x.save();paintCat(s,h,now);x.restore()}
 const prev=document.getElementById('prev');
+const hearts=document.getElementById('hearts');
+function drawHearts(){const w=hearts.clientWidth,hh=hearts.clientHeight;if(!w||!hh||!window.Path2D)return;const d=devicePixelRatio||1,key=D.lives+':'+w+':'+d;if(hearts.dataset.key===key)return;hearts.dataset.key=key;hearts.width=w*d;hearts.height=hh*d;hearts.setAttribute('aria-label',D.lives+' lives');
+const main=x,size=28,label=D.lives+' lives';x=hearts.getContext('2d');x.setTransform(d,0,0,d,0,0);x.font='16px Georgia,serif';const tw=x.measureText(label).width,left=(w-D.lives*size-10-tw)/2;
+for(let i=0;i<D.lives;i++){x.save();x.translate(left+i*size,2);x.scale(size/33,size/33);catFace();x.restore()}x.fillStyle='#f4ead8';x.textAlign='left';x.fillText(label,left+D.lives*size+10,20);x=main}
 function drawPreview(now){const w=prev.clientWidth,hh=prev.clientHeight;if(state!=='start'||!w||!hh)return;const d=devicePixelRatio||1;if(prev.width!==Math.round(w*d)||prev.height!==Math.round(hh*d)){prev.width=Math.round(w*d);prev.height=Math.round(hh*d)}
 const main=x,r=cat.height/cat.width||1,s=Math.min(w*.7,(hh-28)/r);x=prev.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,hh);x.translate(w/2,hh-10);x.scale(1+squish,1-squish);drawCat(s,s*r,now);x=main}
 function paintCat(s,h,now){const W0=cat.width,H0=cat.height;if(!cat.complete||!W0)return;
@@ -906,7 +912,7 @@ for(const a of[11,21]){dot('#c98a2b',a,17,3);dot('#231510',a,17,1.5)}x.fillStyle
 function drawHud(){if(!window.Path2D)return;x.save();x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=4;
 x.save();x.translate(12,10);goldFish();x.restore();x.font='22px Georgia,serif';x.fillStyle='#f4ead8';x.textAlign='left';const n='× '+score;x.fillText(n,57,34);
 const max=Math.max(D.lives,lives),size=Math.max(14,Math.min(28,(W-57-x.measureText(n).width-26)/max));
-for(let i=0;i<max;i++){x.save();x.translate(W-12-(max-i)*size,26-size/2);x.scale(size/32,size/32);if(i>=lives){x.globalAlpha=.25;x.shadowBlur=0}catFace();x.restore()}x.restore()}
+for(let i=0;state==='play'&&i<max;i++){x.save();x.translate(W-12-(max-i)*size,26-size/2);x.scale(size/32,size/32);if(i>=lives){x.globalAlpha=.25;x.shadowBlur=0}catFace();x.restore()}x.restore()}
 // pause menu: Esc (or the pause button on touch screens)
 let paused=false;const pauseBox=document.getElementById('pause'),pbtn=document.getElementById('pbtn'),barHome=bar.parentNode;
 function setPause(on){on=!!on&&state==='play';if(on===paused)return;paused=on;keys={};charge=-1;heavy=0;clearTimeout(press);pauseBox.hidden=!on;
@@ -942,7 +948,7 @@ goldenLight(now);
 items.forEach(drop);
 if(plus){plus.t-=dt;x.save();x.globalAlpha=Math.max(0,Math.min(1,plus.t*2));x.font='bold 30px Georgia,serif';x.textAlign='center';x.lineWidth=4;x.strokeStyle='#5a3a00';x.fillStyle='#ffd23a';const y=plus.y-(1-plus.t)*40;x.strokeText('+5',plus.x,y);x.fillText('+5',plus.x,y);x.restore();if(plus.t<=0)plus=null}
 if(cut>=0&&cut<CUT)cutCat(s,h,floor,now);else if(cut2>=0&&cut2<diveLen())(lv===6?breakThrough:lv===5?(cut2<GRAB?grabScene:findSword):lv===4?swimToShip:swimDown)(s,h,floor,now);else{if(lv===4||lv===5)floorShadow(px*W+lunge()*Math.min(170,W*.24),floor,s*.55);const hit=atk>0?Math.sin((1-atk/.3)*Math.PI):0;const lg=lunge(),lx=lg*Math.min(170,W*.24),sh=charge>.3?(Math.random()-.5)*4:0;x.save();x.translate(px*W+atkDir*hit*22+lx+sh,floor-hop(h)+(score>=50?Math.sin(now/700)*7:0));x.rotate(atkDir*hit*.22+lg*.3-(charge>.15?Math.min(1,charge/FULL)*.14:0));x.scale(1+squish,1-squish);drawCat(s,h,now);x.restore();if(lv>=5&&state==='play')holdSword(s,h,px*W+atkDir*hit*22+lx+sh,floor-hop(h)+Math.sin(now/700)*7,.35,now)}
-if(state==='play'){drawFight(s,h,floor,now);drawBoss(s,h,floor,now)}else drawPreview(now);
+if(state==='play'){drawFight(s,h,floor,now);drawBoss(s,h,floor,now)}else{drawPreview(now);drawHearts()}
 lesson();x.restore();
 drawHud();
 if(outro>=0)drawOutro(now);
