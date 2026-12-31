@@ -932,16 +932,19 @@ x.fillStyle=`rgba(255,215,130,${a*.25})`;x.beginPath();x.arc(X,Y,r*2.2,0,7);x.fi
 const endlessSpeed=()=>Math.min(2.6,.9+score*.0042);
 // endless collectables: a paw coin now and then, kept on this device (look is a placeholder)
 const COLL_MAX=100;let collected=0;try{collected=Math.min(COLL_MAX,+localStorage.getItem('collected')||0)}catch(e){}
-function coin(cx,cy,r){x.save();x.translate(cx,cy);x.scale(r/20,r/20);dot('#8a5a10',0,0,20);dot('#ffd23a',0,0,17.5);dot('#ffe98a',-1,-1,14);dot('#b9770f',0,4,6);for(const[a,b]of[[-8,-3],[-3,-8],[3,-8],[8,-3]])dot('#b9770f',a,b,2.8);x.restore()}
+function coin(cx,cy,r){x.save();x.translate(cx,cy);x.scale(r/20,r/20);x.fillStyle='#2a1206';x.fillRect(-19,-11,38,30);x.fillStyle='#ffd23a';x.fillRect(-16,-8,32,24);x.fillStyle='#e23b3b';x.fillRect(-4,-11,8,27);x.fillRect(-18,-11,36,7);dot('#e23b3b',-7,-15,6);dot('#e23b3b',7,-15,6);x.restore()}
 // drop icons: yarn = clothing, crown = hat, fish treat = toy
-const DROPS=['cloth','hat','toy'];let kinds={cloth:0,hat:0,toy:0};try{Object.assign(kinds,JSON.parse(localStorage.getItem('collKinds'))||{})}catch(e){}
+const DROPS=['cloth','hat','toy','collar','pet'],PER=COLL_MAX/DROPS.length;let kinds={cloth:0,hat:0,toy:0,collar:0,pet:0};try{Object.assign(kinds,JSON.parse(localStorage.getItem('collKinds'))||{})}catch(e){}
+for(const k of DROPS)kinds[k]=Math.min(PER,+kinds[k]||0);collected=DROPS.reduce((n,k)=>n+kinds[k],0);
 function icon(k,cx,cy,r){const P=d=>new Path2D(d),F=(c2,d)=>{x.fillStyle=c2;x.fill(P(d))},L=(d,c2,w)=>{x.strokeStyle=c2||'#2a1206';x.lineWidth=w||4;x.stroke(P(d))},S=(c2,d)=>{F(c2,d);L(d)},O=(a,b,n)=>`M${a-n} ${b}a${n} ${n} 0 1 0 ${n*2} 0a${n} ${n} 0 1 0 ${-n*2} 0Z`;x.save();x.translate(cx,cy);x.scale(r/40,r/40);x.translate(-50,-50);x.lineCap=x.lineJoin='round';
 if(k==='cloth'){L('M70 70q14 14 2 18t-18 -2','#e8506e',7);S('#e8506e',O(47,48,32));for(const d of['M20 36q28 -4 52 30','M28 24q30 6 44 34','M17 52q22 4 34 26','M62 20q-30 16 -38 52'])L(d,'#ffb3c4',3.5)}
 else if(k==='hat'){S('#ffd23a','M16 72L12 30L34 48L50 18L66 48L88 30L84 72Z');S('#e9a825','M16 72H84V85H16Z');for(const[a,b]of[[12,28],[50,16],[88,28]])S('#ff6a7d',O(a,b,7));S('#5fd3f0',O(50,60,8))}
+else if(k==='collar'){S('#e23b3b','M26 34Q14 16 34 18Q46 22 50 32Q54 22 66 18Q86 16 74 34Q64 42 50 34Q36 42 26 34Z');S('#ffd23a',O(50,60,28));L('M23 56H77','#b9770f',6);F('#2a1206',O(50,68,6));L('M50 72V86');S('#b52525',O(50,33,6))}
+else if(k==='pet'){S('#ffc9a3','M50 48C68 48 84 70 76 82C68 93 58 80 50 80S32 93 24 82C16 70 32 48 50 48Z');for(const[a,b]of[[19,48],[36,27],[64,27],[81,48]])S('#ffc9a3',O(a,b,11))}
 else{S('#c9833a','M62 50L90 28Q82 50 90 72Z');S('#e3a257','M10 50a32 23 0 1 0 64 0a32 23 0 1 0 -64 0Z');F('#2a1206',O(26,43,5));L('M16 56q8 6 16 2','#9c5f22',3.5);L('M50 33q12 17 0 34','#9c5f22',3.5)}
 x.restore()}
 function dropColl(i){const px_=i.x*W,p=.5+.5*Math.sin(i.r*6);glow('rgba(255,215,80,.55)',px_,i.y,34+p*8);icon(i.kind||'cloth',px_,i.y,22);x.fillStyle='#fff';for(let n=0;n<3;n++){const a=i.r*2+n*2.1;x.fillRect(px_+Math.cos(a)*27-1.5,i.y+Math.sin(a)*27-1.5,3,3)}}
-function collect(i,s,floor,h){collected=Math.min(COLL_MAX,collected+1);kinds[i.kind||'cloth']++;try{localStorage.setItem('collected',collected);localStorage.setItem('collKinds',JSON.stringify(kinds))}catch(e){}plus={x:px*W,y:floor-h,t:1,txt:'+1'};squish=.15;tone('sine',1320,2640,.25,.2)}
+function collect(i,s,floor,h){const k=i.kind||'cloth';if(kinds[k]<PER){kinds[k]++;collected++}try{localStorage.setItem('collected',collected);localStorage.setItem('collKinds',JSON.stringify(kinds))}catch(e){}plus={x:px*W,y:floor-h,t:1,txt:'+1'};squish=.15;tone('sine',1320,2640,.25,.2)}
 function loop(now){if(paused){last=now;requestAnimationFrame(loop);return}const dt=Math.min((now-last)/1000,.05)||0;last=now;
 const s=cw(),h=s*(cat.height/cat.width||1),floor=H-56;
 if(state==='play'&&(keys.ArrowLeft||keys.a))px-=dt*.9;if(state==='play'&&(keys.ArrowRight||keys.d))px+=dt*.9;
@@ -949,7 +952,7 @@ px=Math.max(s/2/W,Math.min(1-s/2/W,px));
 if(state==='play'&&cut>=0&&cut<CUT){cut+=dt;px=jumpFrom;if(!splashed&&cut>=1.05){splashed=true;splashSound()}}
 else if(state==='play'&&cut2>=0&&cut2<diveLen()){cut2+=dt;px=jumpFrom;if(lv===5&&!heard&&cut2>MEOW_AT)cut2=MEOW_AT}
 else if(state==='play'){t+=dt;spawn-=dt;if((lv===5&&tut<3)||(lv===6&&(boss.hp>0||outro>=0)))spawn=.8;
-if(spawn<=0){if(diff==='endless'&&collected<COLL_MAX&&Math.random()<.07){items.push({x:.06+Math.random()*.88,y:-30,fish:false,coll:true,kind:DROPS[Math.random()*3|0],v:H*.3*endlessSpeed(),r:Math.random()});spawn=.6}else{const fish=Math.random()<1-D.bad;items.push({x:.06+Math.random()*.88,y:-30,fish,gold:fish&&isGold(),odd:oddKind(),v:diff==='endless'?H*(.28+Math.random()*.12)*endlessSpeed():(H*(.28+Math.random()*.12)+t*4)*D.fall,r:Math.random()-.5});spawn=diff==='endless'?Math.max(.42,1.05-score*.0022):Math.max(.35,1-t*.012)*D.gap}}
+if(spawn<=0){if(diff==='endless'&&collected<COLL_MAX&&Math.random()<.07){items.push({x:.06+Math.random()*.88,y:-30,fish:false,coll:true,kind:(l=>l[Math.random()*l.length|0])(DROPS.filter(k=>kinds[k]<PER)),v:H*.3*endlessSpeed(),r:Math.random()});spawn=.6}else{const fish=Math.random()<1-D.bad;items.push({x:.06+Math.random()*.88,y:-30,fish,gold:fish&&isGold(),odd:oddKind(),v:diff==='endless'?H*(.28+Math.random()*.12)*endlessSpeed():(H*(.28+Math.random()*.12)+t*4)*D.fall,r:Math.random()-.5});spawn=diff==='endless'?Math.max(.42,1.05-score*.0022):Math.max(.35,1-t*.012)*D.gap}}
 items=items.filter(i=>{i.y+=i.v*dt;i.r+=dt;
 if(Math.abs(i.x*W-px*W)<s*.42&&i.y>floor-h*.8&&i.y<floor-h*.2){if(i.coll)collect(i,s,floor,h);else if(i.fish){score+=i.gold?5:1;if(i.gold){plus={x:px*W,y:floor-h,t:1};tone('sine',880,1760,.25,.2)}boost=Math.min(1,boost+.4);squish=.2;crunch()}else{lives--;squish=-.2;hurt()}return false}
 return i.y<H+40});
