@@ -517,6 +517,15 @@ if(i.odd===undefined)fishArt();else oddFish(i.odd)}
 else{if(score>=100){x.shadowColor='#c8ff7a';x.shadowBlur=12}cukeArt()}
 x.restore()}
 function text(s,y,z){x.font=z+'px Georgia,serif';x.textAlign='center';x.fillStyle='#f4ead8';x.fillText(s,W/2,y,W-24)}
+// big "what to press" card: a mouse with the right button lit up, or a fingertip on phones
+function clickCard(how,title,lines,y){const F=z=>z+'px Georgia,serif',big='bold '+F(32);x.save();x.font=big;let tw=x.measureText(title).width;x.font=F(19);for(const l of lines)tw=Math.max(tw,x.measureText(l).width);
+const w=Math.max(380,tw+132),h=84+lines.length*26,k=Math.min(1,(W-44)/w),p=.5+.5*Math.sin(performance.now()/180);x.translate(W/2,y);x.scale(k,k);x.translate(-w/2,0);
+x.beginPath();x.roundRect?x.roundRect(0,0,w,h,18):x.rect(0,0,w,h);x.fillStyle='rgba(8,5,3,.9)';x.fill();x.strokeStyle=`rgba(240,194,79,${.65+.35*p})`;x.lineWidth=3+p;x.stroke();
+const a=56,b=h/2;
+if(touch){for(const r of how==='hold'?[22,31]:[24+p*8]){x.strokeStyle=`rgba(224,65,47,${how==='hold'?.9:1-p*.6})`;x.lineWidth=3;x.beginPath();x.arc(a,b-8,r*.8,0,7);x.stroke()}dot('#e0412f',a,b-8,10);x.fillStyle='#f4ead8';x.beginPath();x.roundRect?x.roundRect(a-10,b-8,20,44,10):x.rect(a-10,b-8,20,44);x.fill();x.strokeStyle='#1a0d05';x.lineWidth=2;x.stroke()}
+else{const m=how==='right'?1:-1;x.fillStyle='#f4ead8';x.beginPath();x.roundRect?x.roundRect(a-18,b-28,36,56,17):x.rect(a-18,b-28,36,56);x.fill();x.fillStyle='#e0412f';x.beginPath();x.moveTo(a+m,b-27);x.quadraticCurveTo(a+m*18,b-26,a+m*18,b-7);x.lineTo(a+m,b-7);x.fill();x.strokeStyle='#1a0d05';x.lineWidth=2;x.beginPath();x.moveTo(a,b-28);x.lineTo(a,b-7);x.moveTo(a-18,b-6);x.lineTo(a+18,b-6);x.stroke();
+if(how==='hold'){x.strokeStyle=`rgba(224,65,47,${.5+.5*p})`;x.lineWidth=3;x.beginPath();x.arc(a,b,36,-1.57,-1.57+6.28*((performance.now()/1100)%1));x.stroke()}}
+x.textAlign='left';x.textBaseline='alphabetic';x.font=big;x.fillStyle='#ffd25a';x.fillText(title,106,50);x.font=F(19);x.fillStyle='#f4ead8';lines.forEach((l,i)=>x.fillText(l,106,80+i*26));x.restore()}
 // level 5: skeleton pirates board the cabin; left click swipes at them
 let spawned=0,skels=[],skelT=1.5,atk=0,atkDir=1,fightTime=0,press=0;
 const fighting=()=>state==='play'&&lv===4&&score<250&&cut>=CUT&&cut2>=diveLen();
@@ -604,7 +613,7 @@ skelArt(0,arm,step,now);if(k.flash>0){x.fillStyle=`rgba(255,90,70,${k.flash*1.6}
 x.restore()}
 function drawFight(s,h,floor,now){for(const k of skels){if(!k.dead)floorShadow(k.x,floor,s*(k.kind===2?.36:.55));skeleton(k,floor,h,now)}
 if(atk>0&&lv<5){const u=1-atk/.3;x.save();x.translate(px*W+atkDir*s*.45,floor-h*.45);x.scale(atkDir,1);x.strokeStyle=`rgba(255,245,215,${1-u})`;x.lineWidth=4;x.lineCap='round';for(let n=0;n<3;n++){x.beginPath();x.arc(-12+n*11,0,s*.3,-1.1,-1.1+2.2*Math.min(1,u*1.8));x.stroke()}x.restore()}
-if(fighting()&&fightTime<5)text(touch?'Skeletons! Drag to move, tap to strike':'Skeletons! Left click to swipe',H*.22,20)}
+if(fighting()&&fightTime<5)clickCard('left',touch?'TAP':'LEFT CLICK',touch?['to strike the skeletons','Drag to move']:['to strike the skeletons'],H*.13)}
 // swords: grip at 0,0, blade pointing up, about 110 units long
 const SWORD_NAMES=['Cutlass','Golden sword','Katana','Rapier','Crystal blade','Coral sword'];
 function sword(kind,now){const ink='#241a0c',P=(c,f)=>{x.beginPath();f();x.closePath();x.fillStyle=c;x.fill();x.strokeStyle=ink;x.lineWidth=2;x.stroke()};x.save();x.lineCap='round';x.lineJoin='round';
@@ -650,9 +659,7 @@ if(t<1.8){const R=Math.hypot(W,H)*ease(clamp((t-.9)/.9));x.fillStyle='#000';x.be
 let tut=0;
 const touch=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
 function lesson(){if(!(state==='play'&&lv===5&&cut2>=diveLen()&&tut<2))return;
-const w=Math.min(460,W-24),y=H*.17;x.fillStyle='rgba(12,8,4,.82)';x.fillRect(W/2-w/2,y,w,96);x.strokeStyle='#f0c24f';x.lineWidth=2;x.strokeRect(W/2-w/2,y,w,96);
-text(tut?'2 of 2: Heavy attack':'1 of 2: Quick attack',y+38,Math.min(24,W*.06));
-text(tut?(touch?'Hold until the sword glows, then let go':'Hold left click until the sword glows, then let go'):(touch?'Tap once':'Click the left mouse button once'),y+72,Math.min(17,W*.042))}
+if(tut)clickCard('hold',touch?'HOLD':'HOLD LEFT CLICK',['2 of 2: Heavy attack','Let go when the sword glows'],H*.15);else clickCard('left',touch?'TAP':'LEFT CLICK',['1 of 2: Quick attack',touch?'Tap once':'Click once'],H*.15)}
 // level 6 to 7: as the heavy attack lands, the kraken splits the ship in half and the cat gets away
 let cracked=false;
 function breakThrough(s,h,floor,now){const t=cut2,q=h/170,ease=v=>v*v*(3-2*v),home=jumpFrom*W,from=home+Math.min(170,W*.24),k=Math.min(W/800,H/600);
@@ -704,7 +711,7 @@ const z=Math.min(30,W*.058);
 if(t>2.6&&t<3.6)text('Something is watching...',H*.18,z);
 if(t>3.8&&t<5.2)text('The kraken has grabbed the ship!',H*.18,z);
 if(t>=5.2&&t<MEOW_AT)text('It is pulling you down!',H*.18,z);
-if(calling()){const w=Math.min(470,W-24),y=H*.14,p=.5+.5*Math.sin(now/160);x.fillStyle='rgba(12,8,4,.86)';x.fillRect(W/2-w/2,y,w,100);x.strokeStyle=`rgba(255,120,90,${.5+p*.5})`;x.lineWidth=3;x.strokeRect(W/2-w/2,y,w,100);text('Meow for help!',y+42,Math.min(30,W*.07));text(touch?'Tap the screen':'Right click',y+76,19)}
+if(calling())clickCard('right',touch?'TAP':'RIGHT CLICK',['to meow for help!'],H*.29);
 if(heard&&t<GRAB){x.save();x.translate(home+s*.5,floor-h*1.12);x.fillStyle='#fff';x.beginPath();x.ellipse(0,0,56,28,0,0,7);x.fill();x.beginPath();x.moveTo(-30,18);x.lineTo(-46,44);x.lineTo(-8,26);x.fill();x.fillStyle='#2a1a10';x.font='bold 22px Georgia,serif';x.textAlign='center';x.fillText('MEOW!',0,8);x.restore();
 const sx=W/2+225*k,tw=clamp((t-MEOW_AT)/.4);for(let n=0;n<4;n++){const a=n*Math.PI/2+now/400,r=34*tw*k+8;line('rgba(255,245,190,.95)',3,sx,floor-h*.6,sx+Math.cos(a)*r,floor-h*.6+Math.sin(a)*r)}}
 if(t<1.8){const R=Math.hypot(W,H)*ease(clamp((t-.9)/.9));x.fillStyle='#000';x.beginPath();x.rect(0,0,W,H);x.arc(W/2,H/2,R,0,Math.PI*2,true);x.fill()}}
