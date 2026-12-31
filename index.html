@@ -236,7 +236,7 @@ for(const r of bar.querySelectorAll('input')){const k=r.name;try{const v=localSt
 r.oninput=()=>{vol[k]=r.value/100;audio();out.gain.value=mute?0:vol.music;sfx.gain.value=vol.sfx;amb.gain.value=mute?0:vol.amb;try{localStorage.setItem('vol2-'+k,vol[k])}catch(e){}}}
 bar.onkeydown=e=>e.stopPropagation();
 const diving=()=>(cut>=0&&cut<CUT)||(cut2>=0&&cut2<diveLen());
-function start(){fishN=0;outro=-1;meowed=false;heard=false;BOSS_HP=D.hp;newBoss();tut=0;charge=-1;heavy=0;atk=0;nextAmb=0;lv=1;cut2=-1;deep=0;cut=-1;dive=0;splashed=false;songNo=-1;boost=0;audio();items=[];score=0;lives=D.lives;t=0;spawn=0;px=.5;state='play'}
+let dropIn=30;function start(){fishN=0;outro=-1;meowed=false;heard=false;BOSS_HP=D.hp;newBoss();tut=0;charge=-1;heavy=0;atk=0;nextAmb=0;lv=1;cut2=-1;deep=0;cut=-1;dive=0;splashed=false;songNo=-1;boost=0;audio();items=[];score=0;lives=D.lives;t=0;spawn=0;dropIn=25+Math.random()*10;px=.5;state='play'}
 addEventListener('keydown',e=>{keys[e.key]=1;if(e.target.tagName!=='BUTTON'&&(e.key===' '||e.key==='Enter')&&state!=='play')start()});
 addEventListener('keyup',e=>keys[e.key]=0);
 const onCat=e=>{const s=cw(),h=s*(cat.height/cat.width||1),floor=H-56;return Math.abs(e.clientX-px*W)<s/2&&e.clientY>floor-h&&e.clientY<floor};
@@ -998,8 +998,8 @@ if(state==='play'&&(keys.ArrowLeft||keys.a))px-=dt*.9;if(state==='play'&&(keys.A
 px=Math.max(s/2/W,Math.min(1-s/2/W,px));
 if(state==='play'&&cut>=0&&cut<CUT){cut+=dt;px=jumpFrom;if(!splashed&&cut>=1.05){splashed=true;splashSound()}}
 else if(state==='play'&&cut2>=0&&cut2<diveLen()){cut2+=dt;px=jumpFrom;if(lv===5&&!heard&&cut2>MEOW_AT)cut2=MEOW_AT}
-else if(state==='play'){t+=dt;spawn-=dt;if((lv===5&&tut<3)||(lv===6&&(boss.hp>0||outro>=0)))spawn=.8;
-if(spawn<=0){if(diff==='endless'&&collected<COLL_MAX&&Math.random()<.07){items.push({x:.06+Math.random()*.88,y:-30,fish:false,coll:true,kind:(l=>l[Math.random()*l.length|0])(DROPS.filter(k=>kinds[k]<PER)),v:H*.3*endlessSpeed(),r:Math.random()});spawn=.6}else{const fish=Math.random()<1-D.bad;items.push({x:.06+Math.random()*.88,y:-30,fish,gold:fish&&isGold(),odd:oddKind(),v:diff==='endless'?H*(.28+Math.random()*.12)*endlessSpeed():(H*(.28+Math.random()*.12)+t*4)*D.fall,r:Math.random()-.5});spawn=diff==='endless'?Math.max(.42,1.05-score*.0022):Math.max(.35,1-t*.012)*D.gap}}
+else if(state==='play'){t+=dt;spawn-=dt;if(diff==='endless'&&collected<COLL_MAX&&(dropIn-=dt)<=0){dropIn=25+Math.random()*10;items.push({x:.06+Math.random()*.88,y:-30,fish:false,coll:true,kind:(l=>l[Math.random()*l.length|0])(DROPS.filter(k=>kinds[k]<PER)),v:H*.17,r:Math.random()})}if((lv===5&&tut<3)||(lv===6&&(boss.hp>0||outro>=0)))spawn=.8;
+if(spawn<=0){{const fish=Math.random()<1-D.bad;items.push({x:.06+Math.random()*.88,y:-30,fish,gold:fish&&isGold(),odd:oddKind(),v:diff==='endless'?H*(.28+Math.random()*.12)*endlessSpeed():(H*(.28+Math.random()*.12)+t*4)*D.fall,r:Math.random()-.5});spawn=diff==='endless'?Math.max(.42,1.05-score*.0022):Math.max(.35,1-t*.012)*D.gap}}
 items=items.filter(i=>{i.y+=i.v*dt;i.r+=dt;
 if(Math.abs(i.x*W-px*W)<s*.42&&i.y>floor-h*.8&&i.y<floor-h*.2){if(i.coll)collect(i,s,floor,h);else if(i.fish){score+=i.gold?5:1;if(i.gold){plus={x:px*W,y:floor-h,t:1};tone('sine',880,1760,.25,.2)}boost=Math.min(1,boost+.4);squish=.2;crunch()}else{lives--;squish=-.2;hurt()}return false}
 return i.y<H+40});
