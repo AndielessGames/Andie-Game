@@ -535,7 +535,7 @@ function tone(type,f0,f1,len,vol){if(!ac||mute)return;const o=ac.createOscillato
 let charge=-1,heavy=0;const FULL=.7,HEAVY=.6;
 const armed=()=>state==='play'&&lv>=5&&cut2>=diveLen();
 function release(){if(charge<0)return;if(lv===6&&boss.hp<=0){charge=-1;return}const c=charge;charge=-1;if(!armed()||heavy>0)return;
-if(c>=FULL){if(lv===5&&tut===1)tut=2;heavy=HEAVY;atk=0;setTimeout(()=>strikeKraken(3,cw()*.7,cw()*2.1),130);tone('sawtooth',700,60,.5,.3);tone('triangle',1800,300,.3,.15);setTimeout(()=>tone('square',120,40,.25,.25),150)}else swipe()}
+if(c>=FULL){if(lv===5&&tut===1)tut=2;heavy=HEAVY;atk=0;meow();setTimeout(()=>strikeKraken(3,cw()*.7,cw()*2.1),130);tone('sawtooth',700,60,.5,.3);tone('triangle',1800,300,.3,.15);setTimeout(()=>tone('square',120,40,.25,.25),150)}else swipe()}
 // how far forward the cat is during a lunge (0 to 1)
 function lunge(){if(heavy<=0)return 0;const u=1-heavy/HEAVY;return u<.22?1-(1-u/.22)**3:u<.6?1:1-((u-.6)/.4)**2*(3-2*(u-.6)/.4)}
 function swipe(){if(lv===6&&boss.hp<=0)return;
