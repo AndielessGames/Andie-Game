@@ -177,6 +177,7 @@ for(const b of pick.querySelectorAll('[data-who]'))b.onclick=()=>{who=b.dataset.
 document.getElementById('hat').onclick=()=>{if(who==='male')topHat=!topHat;else scarfOn=!scarfOn;choose()};
 document.getElementById('play').onclick=e=>{e.target.blur();start()};
 choose();
+const wake=()=>{try{audio()}catch(e){}};wake();for(const ev of['pointerdown','pointerup','touchend','click','keydown'])addEventListener(ev,wake,true);
 const mb=document.getElementById('m');mb.onclick=()=>{mute=!mute;audio();if(out)out.gain.value=mute?0:vol.music;if(amb)amb.gain.value=mute?0:vol.amb;mb.textContent=mute?'Sound off':'Sound on';mb.blur()};
 const bar=document.getElementById('bar'),snd=document.getElementById('snd');
 snd.onclick=()=>{snd.blur();snd.setAttribute('aria-expanded',document.body.classList.toggle('sound'))};
@@ -453,8 +454,16 @@ x.strokeStyle='#8a8f4a';x.lineWidth=4;x.beginPath();x.moveTo(-33,-2);x.lineTo(-3
 x.fillStyle='#d9c36a';x.beginPath();x.arc(34,1,2.2,0,7);x.fill()}
 // odd fish by depth (0 angler, 1 ghost, 2 swordfish, 3 squid): swordfish only 100-149, angler only 150-199, squid only 200+
 function oddKind(){if(score<100)return;if(score>=200)return Math.random()<.5?1:3;return Math.random()<.5?1:score<150?2:0}
+let plus=null;
+// golden glow that follows the fish's own shape: draw it far off screen and keep only its blurred shadow, then draw the fish on top
+function goldGlow(i){const m=x.getTransform?.();if(!m)return;const art=()=>i.odd===undefined?fishArt():oddFish(i.odd),q=Math.hypot(m.a,m.b),p=1+Math.sin(i.r*6)*.25,far=c.width*3;
+x.save();x.setTransform(m.a,m.b,m.c,m.d,m.e-far,m.f);x.shadowOffsetX=far;x.shadowOffsetY=0;
+for(const[col,blur,n]of[['#ffb300',22,3],['#ffd23a',10,3],['#fff3a8',4,3]]){x.shadowColor=col;x.shadowBlur=blur*q*p;for(let k=0;k<n;k++){x.save();
+// some deep-sea fish set a glow of their own; hold ours while they draw
+for(const key of['shadowColor','shadowBlur'])Object.defineProperty(x,key,{set(){},configurable:true});art();delete x.shadowColor;delete x.shadowBlur;x.restore()}}x.restore()}
 function drop(i){x.save();x.translate(i.x*W,i.y);x.rotate(i.fish?Math.sin(i.r*4)*.3:i.r);
-if(i.fish){if(i.odd===undefined)fishArt();else oddFish(i.odd)}
+if(i.fish){if(i.gold)goldGlow(i);
+if(i.odd===undefined)fishArt();else oddFish(i.odd)}
 else{if(score>=100){x.shadowColor='#c8ff7a';x.shadowBlur=12}cukeArt()}
 x.restore()}
 function text(s,y,z){x.font=z+'px Georgia,serif';x.textAlign='center';x.fillStyle='#f4ead8';x.fillText(s,W/2,y,W-24)}
@@ -834,9 +843,9 @@ px=Math.max(s/2/W,Math.min(1-s/2/W,px));
 if(state==='play'&&cut>=0&&cut<CUT){cut+=dt;px=jumpFrom;if(!splashed&&cut>=1.05){splashed=true;splashSound()}}
 else if(state==='play'&&cut2>=0&&cut2<diveLen()){cut2+=dt;px=jumpFrom;if(lv===5&&!heard&&cut2>MEOW_AT)cut2=MEOW_AT}
 else if(state==='play'){t+=dt;spawn-=dt;if((lv===5&&tut<3)||(lv===6&&(boss.hp>0||outro>=0)))spawn=.8;
-if(spawn<=0){items.push({x:.06+Math.random()*.88,y:-30,fish:Math.random()<1-D.bad,odd:oddKind(),v:(H*(.28+Math.random()*.12)+t*4)*D.fall,r:Math.random()-.5});spawn=Math.max(.35,1-t*.012)*D.gap}
+if(spawn<=0){const fish=Math.random()<1-D.bad;items.push({x:.06+Math.random()*.88,y:-30,fish,gold:fish&&Math.random()<.1,odd:oddKind(),v:(H*(.28+Math.random()*.12)+t*4)*D.fall,r:Math.random()-.5});spawn=Math.max(.35,1-t*.012)*D.gap}
 items=items.filter(i=>{i.y+=i.v*dt;i.r+=dt;
-if(Math.abs(i.x*W-px*W)<s*.42&&i.y>floor-h*.8&&i.y<floor-h*.2){if(i.fish){score++;boost=Math.min(1,boost+.4);squish=.2;crunch()}else{lives--;squish=-.2;hurt()}return false}
+if(Math.abs(i.x*W-px*W)<s*.42&&i.y>floor-h*.8&&i.y<floor-h*.2){if(i.fish){score+=i.gold?5:1;if(i.gold){plus={x:px*W,y:floor-h,t:1};tone('sine',880,1760,.25,.2)}boost=Math.min(1,boost+.4);squish=.2;crunch()}else{lives--;squish=-.2;hurt()}return false}
 return i.y<H+40});
 if(score>=50&&cut<0){cut=0;jumpFrom=px;items=[];spawn=.6}
 if(cut>=CUT&&(cut2<0||cut2>=diveLen())&&Math.min(5,Math.floor(score/50))>lv){lv++;cut2=0;jumpFrom=px;items=[];spawn=.6}
@@ -847,6 +856,7 @@ x.clearRect(0,0,W,H);const qk=quake();x.save();if(qk){const z=1+qk/150;x.transla
 scene(now,floor,dt);
 goldenLight(now);
 items.forEach(drop);
+if(plus){plus.t-=dt;x.save();x.globalAlpha=Math.max(0,Math.min(1,plus.t*2));x.font='bold 30px Georgia,serif';x.textAlign='center';x.lineWidth=4;x.strokeStyle='#5a3a00';x.fillStyle='#ffd23a';const y=plus.y-(1-plus.t)*40;x.strokeText('+5',plus.x,y);x.fillText('+5',plus.x,y);x.restore();if(plus.t<=0)plus=null}
 if(cut>=0&&cut<CUT)cutCat(s,h,floor,now);else if(cut2>=0&&cut2<diveLen())(lv===6?breakThrough:lv===5?(cut2<GRAB?grabScene:findSword):lv===4?swimToShip:swimDown)(s,h,floor,now);else{if(lv===4||lv===5)floorShadow(px*W+lunge()*Math.min(170,W*.24),floor,s*.55);const hit=atk>0?Math.sin((1-atk/.3)*Math.PI):0;const lg=lunge(),lx=lg*Math.min(170,W*.24),sh=charge>.3?(Math.random()-.5)*4:0;x.save();x.translate(px*W+atkDir*hit*22+lx+sh,floor-hop(h)+(score>=50?Math.sin(now/700)*7:0));x.rotate(atkDir*hit*.22+lg*.3-(charge>.15?Math.min(1,charge/FULL)*.14:0));x.scale(1+squish,1-squish);drawCat(s,h,now);x.restore();if(lv>=5&&state==='play')holdSword(s,h,px*W+atkDir*hit*22+lx+sh,floor-hop(h)+Math.sin(now/700)*7,.35,now)}
 if(state==='play'){drawFight(s,h,floor,now);drawBoss(s,h,floor,now)}
 lesson();x.restore();
@@ -860,4 +870,15 @@ requestAnimationFrame(loop);
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 {const b=document.getElementById('install');let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;b.hidden=false});
 b.onclick=()=>{b.hidden=true;ask?.prompt();ask=null};addEventListener('appinstalled',()=>b.hidden=true)}</script>
+<div id="ask" hidden><div><h3>Install Cattge on your phone?</h3><p>It gets its own icon and also works without internet.</p><p id="how" hidden></p><button id="yes">Install</button><button id="no">Not now</button></div></div>
+<style>#ask{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(8,12,24,.7);font-family:Georgia,serif;color:#f4ead8;text-align:center}#ask[hidden],#ask [hidden]{display:none}#ask>div{width:290px;max-width:calc(100% - 32px);padding:22px;border-radius:22px;background:#141a2a;border:1px solid rgba(244,234,216,.25)}#ask h3{margin:0 0 8px;font-weight:normal;font-size:22px}#ask p{margin:0 0 14px;line-height:1.4}#ask button{width:100%;margin-top:8px;border:0;border-radius:24px;padding:12px;font:17px Georgia,serif;color:#141a2a;background:#f4ead8}#ask #yes{background:#f2a65a}</style>
+<script>{const $=i=>document.getElementById(i),ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),phone=ios||matchMedia('(pointer:coarse)').matches,installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+let ask,no;try{no=localStorage.getItem('noinstall')}catch(e){}
+addEventListener('beforeinstallprompt',e=>{ask=e});
+const close=()=>{$('ask').hidden=true;try{localStorage.setItem('noinstall','1')}catch(e){}};
+if(phone&&!installed&&!no)setTimeout(()=>{if(document.body.classList.contains('menu'))$('ask').hidden=false},1200);
+$('no').onclick=close;addEventListener('appinstalled',close);
+$('yes').onclick=()=>{if(ask){ask.prompt();ask=null;close();return}
+if(!$('how').hidden){close();return}
+$('how').innerHTML=ios?'Tap the <b>Share</b> button in Safari, then <b>Add to Home Screen</b>.':'Open your browser menu <b>⋮</b>, then choose <b>Install app</b> or <b>Add to Home screen</b>.';$('how').hidden=false;$('yes').textContent='Got it';$('no').hidden=true}}</script>
 </body></html>
