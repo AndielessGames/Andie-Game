@@ -48,7 +48,7 @@ body.menu #bar input{width:100%;margin:0}}
 const c=document.getElementById('c'),x=c.getContext('2d'),cat=new Image();
 let W,H,px=.5,items=[],score=0,lives=3,best=0,state='start',t=0,spawn=0,last=0,squish=0,keys={};
 // difficulty: lives, falling speed, share of cucumbers, spawn gap, skeleton swing speed, kraken health and timing
-const DIFF={easy:{lives:9,fall:.8,bad:.22,gap:1.15,swing:.7,hp:14,warn:1.3,stuck:1.3},normal:{lives:5,fall:1,bad:.32,gap:1,swing:1,hp:20,warn:1,stuck:1},hard:{lives:3,fall:1.55,bad:.52,gap:.65,swing:1.6,hp:36,warn:.65,stuck:.65}};
+const DIFF={easy:{lives:9,fall:.8,bad:.22,gap:1.15,swing:.7,hp:14,warn:1.3,stuck:1.3},normal:{lives:5,fall:1,bad:.32,gap:1,swing:1,hp:20,warn:1,stuck:1},hard:{lives:3,fall:1.55,bad:.52,gap:.65,swing:1.6,hp:36,warn:.52,stuck:.6,rest:.55,twin:true}};
 let diff='normal',D=DIFF.normal;const bestKey=()=>diff==='normal'?'best':'best_'+diff;
 function setDiff(n){diff=DIFF[n]?n:'normal';D=DIFF[diff];if(state==='start')lives=D.lives;best=0;try{best=+localStorage.getItem(bestKey())||0;localStorage.setItem('diff',diff)}catch(e){}
 for(const b of document.querySelectorAll?document.querySelectorAll('[data-diff]'):[]){b.setAttribute('aria-pressed',b.dataset.diff===diff);b.onclick=()=>setDiff(b.dataset.diff)}}
@@ -516,6 +516,7 @@ if(i.fish){if(i.gold)goldGlow(i);
 if(i.odd===undefined)fishArt();else oddFish(i.odd)}
 else{if(score>=100){x.shadowColor='#c8ff7a';x.shadowBlur=12}cukeArt()}
 x.restore()}
+function text_at(s,a,y,z){x.font=z+'px Georgia,serif';x.textAlign='center';x.fillStyle='#f4ead8';x.fillText(s,a,y)}
 function text(s,y,z){x.font=z+'px Georgia,serif';x.textAlign='center';x.fillStyle='#f4ead8';x.fillText(s,W/2,y,W-24)}
 // big "what to press" card: a mouse with the right button lit up, or a fingertip on phones
 function clickCard(how,title,lines,y){const F=z=>z+'px Georgia,serif',big='bold '+F(32);x.save();x.font=big;let tw=x.measureText(title).width;x.font=F(19);for(const l of lines)tw=Math.max(tw,x.measureText(l).width);
@@ -719,18 +720,20 @@ if(t<1.8){const R=Math.hypot(W,H)*ease(clamp((t-.9)/.9));x.fillStyle='#000';x.be
 let BOSS_HP=20;
 let boss={hp:BOSS_HP,state:'wait',t:2.5,x:0,shake:0,flash:0,hit:false,dead:0};
 function newBoss(){boss={hp:BOSS_HP,state:'wait',t:2.5,x:0,shake:0,flash:0,hit:false,dead:0}}
-function strikeKraken(dmg,reachL,reachR){const d=boss.x-px*W;if(lv!==6||boss.hp<=0||boss.state!=='stuck'||boss.hit||d<-reachL||d>reachR)return;boss.hit=true;boss.hp=Math.max(0,boss.hp-dmg);boss.flash=.3;boss.shake=.25;tone('square',300,70,.2,.22);if(!boss.hp){boss.state='dead';boss.t=0;items=[];charge=-1;tone('sawtooth',220,30,1.8,.4)}}
+const spots=()=>boss.x2==null?[boss.x]:[boss.x,boss.x2];
+function strikeKraken(dmg,reachL,reachR){if(lv!==6||boss.hp<=0||boss.state!=='stuck'||boss.hit||!spots().some(a=>a-px*W>=-reachL&&a-px*W<=reachR))return;boss.hit=true;boss.hp=Math.max(0,boss.hp-dmg);boss.flash=.3;boss.shake=.25;tone('square',300,70,.2,.22);if(!boss.hp){boss.state='dead';boss.t=0;items=[];charge=-1;tone('sawtooth',220,30,1.8,.4)}}
 function bossUpdate(dt,s){boss.shake=Math.max(0,boss.shake-dt);boss.flash=Math.max(0,boss.flash-dt);if(!(state==='play'&&lv===6&&cut2>=diveLen()))return;
 if(boss.hp<=0){boss.dead+=dt;if(boss.dead<6){if(boss.stand===undefined)boss.stand=px;px=boss.stand;items=[];spawn=.8}return}
 boss.t-=dt;const rage=1-boss.hp/BOSS_HP;
-if(boss.state==='wait'&&boss.t<=0){boss.state='warn';boss.t=(.95-rage*.3)*D.warn;boss.x=px*W;boss.hit=false}
-else if(boss.state==='warn'&&boss.t<=0){boss.state='stuck';boss.t=(1.8-rage*.5)*D.stuck;boss.shake=.3;tone('sawtooth',130,35,.35,.35);if(Math.abs(boss.x-px*W)<s*.45){lives--;squish=-.2;hurt()}}
-else if(boss.state==='stuck'&&boss.t<=0){boss.state='wait';boss.t=1.3-rage*.7}}
+if(boss.state==='wait'&&boss.t<=0){boss.state='warn';boss.t=(.95-rage*.3)*D.warn;boss.x=px*W;boss.x2=D.twin?boss.x+(boss.x<W/2?1:-1)*s*(1.5+Math.random()*.5):null;boss.hit=false}
+else if(boss.state==='warn'&&boss.t<=0){boss.state='stuck';boss.t=(1.8-rage*.5)*D.stuck;boss.shake=.3;tone('sawtooth',130,35,.35,.35);if(spots().some(a=>Math.abs(a-px*W)<s*.45)){lives--;squish=-.2;hurt()}}
+else if(boss.state==='stuck'&&boss.t<=0){boss.state='wait';boss.t=(1.3-rage*.7)*(D.rest||1)}}
 function drawBoss(s,h,floor,now){if(lv!==6||cut2<diveLen())return;const st=boss.state,bx=boss.x,k=Math.min(W/800,H/600);
-if(st==='warn'){const p=.5+.5*Math.sin(now/55);x.fillStyle=`rgba(255,60,40,${.25+p*.35})`;x.beginPath();x.ellipse(bx,floor-4,s*.45,13,0,0,7);x.fill();text('!',floor-h*1.35,40);tentacle([bx+W*.12,-120,bx+W*.1,H*.06,bx-20,-20,bx+Math.sin(now/60)*7,H*.22],52*k+22)}
-if(st==='stuck'){const out=clamp(boss.t/.25),ty=floor-(1-out)*H*.5;tentacle([bx+W*.12,-120,bx+W*.14,H*.45,bx-s*.5,H*.3,bx,ty],60*k+26);if(boss.flash>0)glow(`rgba(255,240,180,${boss.flash*3})`,bx,floor-h*.4,s*.7);else if(!boss.hit)glow('rgba(255,215,90,.35)',bx,floor-h*.3,s*.55)}
+if(st==='warn'||st==='stuck')spots().forEach((bx,i)=>{const m=i?-1:1;
+if(st==='warn'){const p=.5+.5*Math.sin(now/55);x.fillStyle=`rgba(255,60,40,${.25+p*.35})`;x.beginPath();x.ellipse(bx,floor-4,s*.45,13,0,0,7);x.fill();text_at('!',bx,floor-h*1.35,40);tentacle([bx+m*W*.12,-120,bx+m*W*.1,H*.06,bx-m*20,-20,bx+Math.sin(now/60+i*2)*7,H*.22],52*k+22)}
+else{const out=clamp(boss.t/.25),ty=floor-(1-out)*H*.5;tentacle([bx+m*W*.12,-120,bx+m*W*.14,H*.45,bx-m*s*.5,H*.3,bx,ty],60*k+26);if(boss.flash>0)glow(`rgba(255,240,180,${boss.flash*3})`,bx,floor-h*.4,s*.7);else if(!boss.hit)glow('rgba(255,215,90,.35)',bx,floor-h*.3,s*.55)}});
 if(boss.hp>0){const w=Math.min(360,W-60),y=108;x.fillStyle='rgba(0,0,0,.65)';x.fillRect(W/2-w/2-3,y-3,w+6,20);box('#c0303c',W/2-w/2,y,w*boss.hp/BOSS_HP,14);text('Kraken',y+36,17);
-if(boss.hp===BOSS_HP)text(touch?'Drag to dodge, then get close and tap!':'Dodge the tentacle, then hit it while it is stuck!',H*.54,Math.min(20,W*.042))}
+if(boss.hp===BOSS_HP&&st==='wait')text(touch?'Drag to dodge, then get close and tap!':'Dodge the tentacle, then hit it while it is stuck!',H*.54,Math.min(20,W*.042))}
 else{woundedEye(s,h);const d=boss.dead,z=Math.min(40,W*.085),y=H*.14;if(d>.8&&d<2.2)text('Final blow!',y,z*.9);if(d>2.5&&d<3.7)text('Right in the eye!',y,z*.9);if(d>3.8&&d<5)text('The golden sword breaks!',y,z*.75);if(d>5.3){text('You defeated the kraken!',H*.34,z);if(d>6.4)text('The cat is safe. Well done!',H*.34+44,z*.55)}}}
 // the final blow: the cat leaps and hurls the golden sword into the kraken's eye, where it breaks
 const THROW=1.7,HIT=2.3;let thrown=false,struck=false;
